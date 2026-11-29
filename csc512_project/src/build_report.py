@@ -35,6 +35,8 @@ for r in rows:
     D[(r["alphabet"], int(r["m"]), int(r["n"]), r["algorithm"])] = r
 NS = sorted({int(r["n"]) for r in rows})
 NMAX = NS[-1]
+_hdr = open(os.path.join(RES, "benchmark_console_output.txt")).readline()
+RUNS = int(_hdr.split("runs = ")[1].split(",")[0])
 
 
 def val(alpha, m, n, a, field):
@@ -43,7 +45,7 @@ def val(alpha, m, n, a, field):
 
 def per_char_ns(alpha, m, a):
     """Average time per text character (ns), fitted over all n (total/total)."""
-    t = sum(float(val(alpha, m, n, a, "total_ms")) for n in NS)
+    t = sum(float(val(alpha, m, n, a, "time_ms")) for n in NS)
     return t * 1e6 / sum(NS)
 
 
@@ -235,7 +237,7 @@ para("Two alphabets are used: DNA, Σ = {A, C, G, T} (|Σ| = 4), and English, "
 h("2. Experimental Setup")
 h("2.1 Data generation", 2)
 bullet("T and P are generated randomly: each character is drawn independently and uniformly "
-       "from Σ using the 64-bit Mersenne Twister (`std::mt19937_64`) with a fixed seed (2026), "
+       "from Σ with Python's `random` module (Mersenne Twister) and a fixed seed (2026), "
        "so every experiment is reproducible.")
 bullet("For each alphabet one random text of 10M characters is generated once; the text of size "
        "n is its first n characters. Hence the 2M text extends the 1M text, and so on, which makes "
@@ -247,7 +249,7 @@ bullet("**Fairness:** for each (T, P) pair the same string objects are passed to
        "list of valid shifts as brute force, and aborts if they ever disagree. All 240 "
        "measurements passed this check.")
 h("2.2 What is counted as a comparison", 2)
-para("Each algorithm keeps a 64-bit counter. Because the four algorithms do different kinds of "
+para("Each algorithm keeps an integer counter. Because the four algorithms do different kinds of "
      "basic work, the unit is defined per algorithm as follows (preprocessing work is recorded "
      "separately from the matching phase):")
 table(["Algorithm", "Comparison counted in the matching phase", "Preprocessing work recorded"],
@@ -260,41 +262,45 @@ table(["Algorithm", "Comparison counted in the matching phase", "Preprocessing w
       widths=[3.2, 8.5, 5], size=9)
 caption("Table 1 – Definition of a comparison for each algorithm.")
 h("2.3 Timing", 2)
-bullet("Time is measured with the monotonic clock `std::chrono::steady_clock` and reported in "
-       "milliseconds. Only the algorithm itself is timed (not data generation or file output).")
-bullet("Execution time = preprocessing time + matching time. Each measurement is repeated 11 "
-       "times and the **minimum** is reported. Interference from the operating system (interrupts, "
-       "other processes, cache pollution) can only make a run slower, never faster, so the "
-       "minimum is the most reliable estimate of the algorithm's own cost. The repetitions are "
-       "**interleaved**: each of the 11 rounds runs every (text size, algorithm) pair once, so a "
-       "slow drift in machine speed affects all sizes equally instead of distorting one point.")
-cpu = "Intel Xeon processor @ 2.10 GHz"
-try:
-    gxx = subprocess.run(["g++", "--version"], capture_output=True, text=True).stdout.splitlines()[0]
-except Exception:
-    gxx = "g++"
-bullet(f"Machine: {cpu}, Linux ({platform.machine()}), single thread. Compiler: {gxx}, "
-       "flags `-O2 -std=c++17`.")
+bullet("Time is measured with `time.perf_counter()`, Python's monotonic, highest-resolution "
+       "clock, and reported in milliseconds. Only the algorithm itself is timed (not data "
+       "generation or file output).")
+bullet("Execution time = preprocessing time + matching time. Each measurement is repeated "
+       f"{RUNS} times and the **minimum** is reported. Interference from the operating system "
+       "(interrupts, other processes) can only make a run slower, never faster, so the minimum is "
+       "the most reliable estimate of the algorithm's own cost.")
+bullet("Python's garbage collector is switched off while an algorithm runs (and a collection is "
+       "forced just before), so a collection cannot fall inside a measurement.")
+bullet(f"Machine: Intel Xeon processor @ 2.10 GHz, Linux ({platform.machine()}), single thread. "
+       f"Interpreter: CPython {platform.python_version()}.")
+bullet("Absolute times are those of an interpreted language: roughly 50–100 times slower than a "
+       "compiled implementation. The comparison between the algorithms, which is the purpose of "
+       "the project, is still valid because all four run under the same interpreter on the same "
+       "inputs.")
 
 # ================================================================ 3. IMPLEMENTATION
 h("3. Implementation and Data Structures")
-para("The program is written in C++17 in a single source file (`stringmatch.cpp`, listed in "
-     "Appendix B). All algorithms follow the pseudocode of Cormen et al. [1], using 0-based "
-     "indexing. The data structures are:")
-bullet("**Text and pattern:** `std::string` (a contiguous array of characters), passed by const "
-       "reference so no copies are made.")
-bullet("**Alphabet:** a structure holding the symbols of Σ and a 256-entry `int` lookup table "
-       "`digit[c]` that maps a character to its index 0..|Σ|−1 in O(1). This index is the column "
-       "of the automaton's transition table and the radix-d digit used by Rabin-Karp.")
-bullet("**Result:** a `std::vector<long long>` of valid shifts, plus the comparison counters.")
+para("The program is written in Python 3 in a single source file (`stringmatch.py`, listed in "
+     "Appendix B), using only the standard library. All algorithms follow the pseudocode of "
+     "Cormen et al. [1], using 0-based indexing. Each algorithm is a function with the same "
+     "signature, f(T, P, A), returning the list of valid shifts and its comparison counters. "
+     "The data structures are:")
+bullet("**Text and pattern:** Python `str` objects (immutable sequences of characters with O(1) "
+       "indexing). The same objects are passed to every algorithm, so nothing is copied.")
+bullet("**Alphabet:** a small class holding the symbols of Σ, |Σ|, and a dictionary `digit` that "
+       "maps each character to its index 0..|Σ|−1 in O(1) expected time; Rabin-Karp uses it as the "
+       "radix-d digit of a character.")
+bullet("**Result:** a Python `list` of valid shifts, plus the comparison counters (Python "
+       "integers, which cannot overflow).")
 
 h("3.1 Brute force", 2)
 para("For every shift s = 0..n−m the pattern is compared with T[s..s+m−1] from left to right, "
      "stopping at the first mismatch. No extra data structure or preprocessing is needed.")
 h("3.2 Finite automaton", 2)
-para("The transition function δ is stored as a flat array of (m+1)·|Σ| integers "
-     "(`std::vector<int>`), with δ(q, a) at index q·|Σ| + digit[a]. A flat array is used instead "
-     "of a 2-D array so that the table is one contiguous block of memory.")
+para("The transition function δ is stored as a list of m+1 dictionaries: row q is a dictionary "
+     "that maps each character a of Σ to δ(q, a). A transition is therefore one list index plus "
+     "one dictionary look-up, `q = delta[q][c]`, and the characters of T can be used directly as "
+     "keys without converting them to numbers. The table holds (m+1)·|Σ| entries.")
 para("**Construction.** The textbook procedure COMPUTE-TRANSITION-FUNCTION [1, §32.3] takes "
      "O(m³|Σ|) time, which for m = 1000 and |Σ| = 53 is about 5×10¹⁰ steps and is impractical. "
      "Instead the table is built in Θ(m|Σ|) time using the KMP idea [1, Exercise 32.4-8]: a "
@@ -304,7 +310,7 @@ para("**Construction.** The textbook procedure COMPUTE-TRANSITION-FUNCTION [1, �
 para("**Matching.** Starting in state 0, each text character causes exactly one table look-up "
      "q ← δ(q, T[i]); a match is reported whenever q = m.")
 h("3.3 Knuth-Morris-Pratt", 2)
-para("The prefix function π is stored as a `std::vector<int>` of length m, where π[q] is the "
+para("The prefix function π is stored as a Python list of m integers, where π[q] is the "
      "length of the longest proper prefix of P[0..q] that is also a suffix of it. "
      "COMPUTE-PREFIX-FUNCTION and KMP-MATCHER are implemented as in [1, §32.4]; after a full "
      "match, q ← π[m−1] so that overlapping occurrences are found.")
@@ -314,16 +320,16 @@ para("Each character is treated as a radix-d digit with d = |Σ| (4 for DNA, 53 
      "h = d^(m−1) mod q, the hash p of P and the hash t₀ of T[0..m−1] in Θ(m) time. For every "
      "shift it compares p with tₛ; on a hit the window is verified character by character "
      "(a failed verification is a spurious hit). The next hash is obtained in O(1) by the rolling "
-     "formula tₛ₊₁ = (d(tₛ − T[s]·h) + T[s+m]) mod q, with q added before the reduction so the "
-     "value never becomes negative. All intermediate values are below 97·53, so plain `int` "
-     "arithmetic cannot overflow.")
+     "formula tₛ₊₁ = (d(tₛ − T[s]·h) + T[s+m]) mod q. Python's % operator always returns a "
+     "non-negative result, so no correction is needed when tₛ − T[s]·h is negative, and h is "
+     "computed with the built-in modular power `pow(d, m−1, q)`.")
 
 h("3.5 Correctness testing", 2)
 para("Besides the run-time cross-check described in §2.1, a separate test program "
-     "(`tests/test_random.cpp`) runs all four algorithms on 20,000 small random cases over "
+     "(`tests/test_random.py`) runs all four algorithms on 20,000 small random cases over "
      "binary, DNA and English alphabets (where matches, overlapping matches and Rabin-Karp "
      "spurious hits are frequent) and compares each result with the shifts found by "
-     "`std::string::find`. All cases pass.")
+     "Python's built-in `str.find`. All cases pass.")
 
 # ================================================================ 4. COST ANALYSIS
 h("4. Cost Analysis")
@@ -382,10 +388,10 @@ para("The measurements agree with the predictions to about three decimal places,
 # ================================================================ 5. RESULTS
 page_break()
 h("5. Results")
-para("Tables 4–9 give, for every pattern length and alphabet, the size of T against the number "
+para(f"Tables 4–9 give, for every pattern length and alphabet, the size of T against the number "
      "of comparisons (matching phase) and the execution time in milliseconds (preprocessing + "
-     "matching, minimum of 11 runs). The complete raw data, including preprocessing counts and "
-     "times separately and the number of matches, is in `results/results.csv`.")
+     f"matching, minimum of {RUNS} runs). The complete raw data, including preprocessing counts "
+     "and the number of matches, is in `results/results.csv`.")
 tno = 4
 for alpha in ["DNA", "English"]:
     for m in (10, 100, 1000):
@@ -394,7 +400,7 @@ for alpha in ["DNA", "English"]:
             row = [f"{n // 1_000_000}M"]
             for a in ALGOS:
                 row.append(fmt_int(val(alpha, m, n, a, "match_comparisons")))
-                row.append(f"{float(val(alpha, m, n, a, 'total_ms')):.2f}")
+                row.append(f"{float(val(alpha, m, n, a, 'time_ms')):.1f}")
             data.append(row)
         tp = para(f"{alpha} alphabet (|Σ| = {SIGMA[alpha]}), |P| = {m}", bold=True, space_after=2)
         tp.paragraph_format.keep_with_next = True
@@ -440,13 +446,13 @@ caption("Table 10 – Average execution time per text character in nanoseconds "
 # ================================================================ 6. SAMPLE RUNS
 page_break()
 h("6. Sample Runs")
-para("**Run 1 – demonstration mode** (`stringmatch --demo`). Small inputs whose answers can be "
+para("**Run 1 – demonstration mode** (`python stringmatch.py --demo`). Small inputs whose answers can be "
      "checked by hand; it shows that all four algorithms find the same shifts (0-based), "
      "including overlapping occurrences (AAA in AAAAAAAAAA):")
-demo = subprocess.run([os.path.join(ROOT, "bin", "stringmatch"), "--demo"],
+demo = subprocess.run(["python3", os.path.join(ROOT, "src", "stringmatch.py"), "--demo"],
                       capture_output=True, text=True).stdout.rstrip()
 code_block(demo, size=7.5)
-para("**Run 2 – benchmark mode** (`stringmatch`), first part of the console output "
+para("**Run 2 – benchmark mode** (`python stringmatch.py`), first part of the console output "
      "(DNA, |P| = 10). Note that the random 10-character DNA pattern really occurs in the random "
      "text (about once per 4¹⁰ ≈ 1M characters, as expected), and all four algorithms report the "
      "same number of matches:")
@@ -532,24 +538,24 @@ para("[2] D. E. Knuth, J. H. Morris and V. R. Pratt, \"Fast pattern matching in 
      "Journal on Computing, 6(2):323–350, 1977.")
 para("[3] R. M. Karp and M. O. Rabin, \"Efficient randomized pattern-matching algorithms,\" IBM "
      "Journal of Research and Development, 31(2):249–260, 1987.")
-para("[4] cppreference.com, documentation of std::mt19937_64 and std::chrono::steady_clock.")
+para("[4] Python Software Foundation, The Python Standard Library documentation: modules "
+     "random, time (perf_counter) and gc. https://docs.python.org/3/library/")
 
 # ================================================================ APPENDICES
 page_break()
-h("Appendix A – How to build and run")
+h("Appendix A – How to run")
 code_block(
-    "Build (Linux / macOS):   g++ -O2 -std=c++17 -o stringmatch src/stringmatch.cpp\n"
-    "Build (Windows, MinGW):  g++ -O2 -std=c++17 -static -o stringmatch.exe src/stringmatch.cpp\n"
+    "Requirements   :  Python 3.8 or newer (standard library only)\n"
     "\n"
-    "Full benchmark :  stringmatch                 -> writes results.csv\n"
-    "Demo           :  stringmatch --demo\n"
-    "Options        :  --runs R (default 5)  --seed S (default 2026)  --out file.csv  --max M (M million chars)\n"
+    "Full benchmark :  python src/stringmatch.py --runs 5     -> writes results.csv\n"
+    "Demo           :  python src/stringmatch.py --demo\n"
+    "Options        :  --runs R (default 1)  --seed S (default 2026)  --out file.csv  --max M (M million chars)\n"
     "\n"
-    "Plots          :  python3 src/make_plots.py   (needs matplotlib)\n"
-    "Correctness    :  g++ -O2 -std=c++17 -o test tests/test_random.cpp && ./test", size=8)
-para("The benchmark in this report was run with `stringmatch --runs 11`.")
-h("Appendix B – Source code (stringmatch.cpp)")
-code_block(open(os.path.join(ROOT, "src", "stringmatch.cpp")).read().rstrip(), size=6.5)
+    "Correctness    :  python tests/test_random.py\n"
+    "Plots          :  python src/make_plots.py     (needs: pip install matplotlib)", size=8)
+para(f"The benchmark in this report was run with `python src/stringmatch.py --runs {RUNS}`.")
+h("Appendix B – Source code (stringmatch.py)")
+code_block(open(os.path.join(ROOT, "src", "stringmatch.py")).read().rstrip(), size=6.5)
 
 out = os.path.join(OUTDIR, "CSC512_Term_Project_Report.docx")
 doc.save(out)

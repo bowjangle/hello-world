@@ -30,7 +30,7 @@ data = defaultdict(list)
 with open(CSV) as f:
     for row in csv.DictReader(f):
         key = (row["alphabet"], int(row["m"]), row["algorithm"])
-        data[key].append((int(row["n"]), float(row["total_ms"]), int(row["match_comparisons"])))
+        data[key].append((int(row["n"]), float(row["time_ms"]), int(row["match_comparisons"])))
 for k in data:
     data[k].sort()
 
