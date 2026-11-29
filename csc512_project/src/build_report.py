@@ -461,75 +461,85 @@ code_block("\n".join(console[:2 + 2 + 4 * 4] + ["   ..."] + console[-1:]), size=
 
 # ================================================================ 7. DISCUSSION & CONCLUSION
 h("7. Discussion")
-
-
-def rank(alpha, m):
-    return sorted(ALGOS, key=lambda a: per_char_ns(alpha, m, a))
-
+import sys as _sys, random as _random, time as _time
+_sys.path.insert(0, os.path.join(ROOT, "src"))
+import stringmatch as _sm
+_P = _sm.random_string(1000, _sm.ENGLISH, _random.Random(1))
+_t0 = _time.perf_counter(); _sm.build_automaton(_P, _sm.ENGLISH); FA_BUILD_MS = (_time.perf_counter() - _t0) * 1000
 
 ns = {(al, a): sum(per_char_ns(al, m, a) for m in (10, 100, 1000)) / 3
       for al in ["DNA", "English"] for a in ALGOS}
-para("**Growth with n.** Every curve in Figures 1–6 is a straight line through the origin: all "
-     "four algorithms run in time linear in |T| on random input, exactly as predicted in §4.2. "
-     "Doubling the text doubles the time. The small irregularities still visible in a few "
-     "curves (for example Rabin-Karp on English) are timing noise from the shared machine the "
-     "benchmark ran on; they are not present in the comparison counts (Figures 8–9), which are "
-     "exactly linear.")
+para("**Growth with n.** Every curve in Figures 1–6 is close to a straight line through the "
+     "origin: all four algorithms run in time linear in |T| on random input, as predicted in "
+     "§4.2. Doubling the text doubles the time. The small irregularities in a few curves are "
+     "timing noise from the shared machine the benchmark ran on; they do not appear in the "
+     "comparison counts (Figures 8–9), which are exactly linear.")
 para("**Effect of |P|.** The pattern length has almost no effect on either the comparison counts "
-     "or the running time, because on random text a mismatch is found after about one character. "
-     "The only cost that grows with m is preprocessing, and even the largest case — the "
-     f"automaton for the English pattern of length 1000, with {fmt_int(val('English', 1000, NMAX, 'FiniteAutomaton', 'pre_comparisons'))} "
-     f"table entries — took only {float(val('English', 1000, NMAX, 'FiniteAutomaton', 'pre_ms')):.3f} ms, "
-     "which is negligible next to the matching phase.")
+     "or the running time (Table 10), because on random text a mismatch is found after about one "
+     "character. The only cost that grows with m is preprocessing. Even the largest case, the "
+     f"automaton for the English pattern of length 1000 with {fmt_int(val('English', 1000, NMAX, 'FiniteAutomaton', 'pre_comparisons'))} "
+     f"table entries, takes only about {FA_BUILD_MS:.0f} ms to build, which is negligible next to "
+     "the matching phase.")
 para("**Effect of the alphabet.** With the small DNA alphabet the first character of a window "
      "matches 25% of the time, so brute force needs 1.333 comparisons per character and KMP 1.25. "
      "With 53 symbols a first-character match happens only 1.9% of the time, so both need only "
-     "about 1.019. The finite automaton (always 1) and Rabin-Karp (≈ 1.01) hardly depend on "
-     "the alphabet.")
-para(f"**Comparisons vs time.** The fewest comparisons do not always mean the fastest program. "
-     f"Averaged over the three pattern lengths, the cost per character was: "
-     f"DNA — brute force {ns[('DNA','BruteForce')]:.2f} ns, automaton {ns[('DNA','FiniteAutomaton')]:.2f} ns, "
-     f"KMP {ns[('DNA','KMP')]:.2f} ns, Rabin-Karp {ns[('DNA','RabinKarp')]:.2f} ns; "
-     f"English — brute force {ns[('English','BruteForce')]:.2f} ns, automaton {ns[('English','FiniteAutomaton')]:.2f} ns, "
-     f"KMP {ns[('English','KMP')]:.2f} ns, Rabin-Karp {ns[('English','RabinKarp')]:.2f} ns. "
-     "The reasons are in what each \"comparison\" costs on a real processor:")
+     "about 1.019. Accordingly, brute force and KMP are faster on English than on DNA. The finite "
+     "automaton (always 1) and Rabin-Karp (≈ 1.01) hardly depend on the alphabet.")
+para(f"**Comparisons vs time.** All four algorithms make roughly one comparison per character, "
+     f"yet their running times differ by a factor of about 4. Averaged over the three pattern "
+     f"lengths, the cost per character was: "
+     f"DNA: automaton {ns[('DNA','FiniteAutomaton')]:.0f} ns, KMP {ns[('DNA','KMP')]:.0f} ns, "
+     f"brute force {ns[('DNA','BruteForce')]:.0f} ns, Rabin-Karp {ns[('DNA','RabinKarp')]:.0f} ns; "
+     f"English: automaton {ns[('English','FiniteAutomaton')]:.0f} ns, KMP {ns[('English','KMP')]:.0f} ns, "
+     f"brute force {ns[('English','BruteForce')]:.0f} ns, Rabin-Karp {ns[('English','RabinKarp')]:.0f} ns. "
+     "In an interpreted language such as Python, the running time is set mainly by how many "
+     "interpreter operations are executed per text character, not by the number of comparisons:")
+bullet("**The finite automaton is the fastest in every configuration.** Its inner loop does the "
+       "least work per character: one list index and one dictionary look-up (`delta[q][c]`) plus "
+       "the test q = m. All the decision-making was done in advance, when the table was built.")
+bullet("**KMP** is second. For each character it runs a small loop with a comparison and a "
+       "branch, and occasionally follows the prefix function. It reads the text sequentially, so "
+       "no index arithmetic is needed.")
+bullet("**Brute force** is third. For every shift it must set up a new inner loop, compute the "
+       "index s + j and do the bounds test j < m, i.e. more interpreter operations per character "
+       "than KMP, and on DNA it also makes 1.33 comparisons per character.")
 bullet("**Rabin-Karp is the slowest in every configuration**, although it makes close to the "
-       "minimum number of comparisons. Each rolling-hash update needs two `mod` operations "
-       "(integer divisions, among the slowest machine instructions), and each new hash depends on "
-       "the previous one, so they cannot be overlapped. The small modulus q = 97 also produces "
-       "about 103,000 spurious hits per 10M characters.")
-bullet("**The finite automaton** has a constant cost per character for both alphabets, because it "
-       "always performs exactly one table look-up per character. Each look-up, however, needs the "
-       "state from the previous one, so successive steps cannot run in parallel inside the CPU.")
-bullet("**Brute force and KMP** do simple byte comparisons. With English, the very first comparison "
-       "almost always fails (98% of the time), the CPU predicts that branch correctly, and "
-       "successive shifts are independent, so the processor overlaps many of them: they are the "
-       "fastest algorithms for English and clearly beat the automaton. With DNA, the first "
-       "comparison succeeds 25% of the time in a random pattern, which the CPU cannot predict, "
-       "so brute force and KMP slow down and the automaton becomes the fastest.")
+       "minimum number of comparisons. Each shift needs a hash comparison and a rolling-hash "
+       "update with two text accesses, two digit look-ups, a multiplication, a subtraction and a "
+       "modulo operation. The small modulus q = 97 also produces about 103,000 spurious hits per "
+       "10M characters, each needing a verification.")
+para("**Effect of instrumentation.** Counting comparisons is itself work: brute force, KMP and "
+     "Rabin-Karp increment a counter inside their inner loops, whereas the automaton's count (n) "
+     "needs no counter. In a separate check, removing the counters made brute force and KMP "
+     "10–45% faster. This does not change the overall picture (the automaton remains clearly "
+     "the fastest and Rabin-Karp clearly the slowest), but on English the gap between KMP and "
+     "brute force is smaller than this effect, so their relative order there should not be "
+     "considered significant.")
 para("**Worst case.** Random input never triggers the worst case of brute force and Rabin-Karp. "
-     "On highly repetitive input (e.g. T = Aⁿ, P = Aᵐ) they need about (n−m+1)·m comparisons — "
-     "about 10¹⁰ for n = 10M and m = 1000 — whereas KMP and the automaton remain linear. This "
-     "guarantee, not the random-case speed, is the main advantage of KMP and the automaton.")
+     "On highly repetitive input (e.g. T = Aⁿ, P = Aᵐ) they need about (n−m+1)·m comparisons, "
+     "about 10¹⁰ for n = 10M and m = 1000 (hours in Python), whereas KMP and the automaton remain "
+     "linear. This guarantee, more than the random-case speed, is the main advantage of KMP and "
+     "the automaton.")
 
 h("8. Conclusion")
-para("All four algorithms were implemented, verified to give identical results, and timed on "
-     "identical random inputs for |T| = 1M–10M, |P| = 10, 100, 1000 and two alphabets. The "
-     "measured comparison counts match the theoretical expectations closely: on random text every "
-     "algorithm is linear in n and essentially independent of m. In practice:")
-bullet("For a **large alphabet** (English), brute force and KMP were the fastest; brute force needs "
-       "no preprocessing and is the simplest, but KMP gives the same speed with a guaranteed "
-       "linear worst case.")
-bullet("For a **small alphabet** (DNA), the finite automaton was the fastest, followed by brute "
-       "force and KMP; its preprocessing (m+1)·|Σ| is tiny when |Σ| = 4.")
-bullet("**Rabin-Karp with q = 97** was the slowest in every case because of the modular arithmetic "
-       "per character and the large number of spurious hits caused by the small modulus. Its "
-       "strength — matching many patterns at once — is not exercised by this experiment.")
-para("Overall, KMP is the best general-purpose choice: it tied for fastest on English, was within "
-     "about 1.5× of the automaton on DNA, uses only Θ(m) extra space independent of |Σ|, and "
-     "guarantees linear time in the worst case. The finite automaton offers the same guarantee "
-     "and is preferable when the alphabet is small, but its Θ(m|Σ|) table becomes costly for "
-     "large alphabets (e.g. Unicode text).")
+para("All four algorithms were implemented in Python, verified to give identical results, and "
+     "timed on identical random inputs for |T| = 1M–10M, |P| = 10, 100, 1000 and two alphabets. "
+     "The measured comparison counts match the theoretical expectations closely: on random text "
+     "every algorithm is linear in n and essentially independent of m. In practice:")
+bullet("The **finite automaton** was the fastest for both alphabets and all pattern lengths, about "
+       "2–3× faster than brute force. Its preprocessing, (m+1)·|Σ| table entries, was negligible "
+       "here, but its table grows with the alphabet, which makes it costly for very large "
+       "alphabets (e.g. Unicode text).")
+bullet("**KMP** came second everywhere, with only Θ(m) extra space independent of |Σ| and a "
+       "linear worst-case guarantee.")
+bullet("**Brute force** was competitive on English, where mismatches happen at the first "
+       "character, but slower on DNA, and it has no worst-case guarantee.")
+bullet("**Rabin-Karp with q = 97** was the slowest in every case because of the hashing arithmetic "
+       "per character and the many spurious hits caused by the small modulus. Its strength, "
+       "matching many patterns at once, is not exercised by this experiment.")
+para("Overall, the finite automaton is the best choice for small, fixed alphabets such as DNA, "
+     "and KMP is the best general-purpose choice: it is consistently fast, uses little memory "
+     "for any alphabet, and guarantees linear time in the worst case.")
 
 h("References")
 para("[1] T. H. Cormen, C. E. Leiserson, R. L. Rivest and C. Stein, Introduction to Algorithms, "
