@@ -186,7 +186,7 @@ def fmt_int(x):
 para("KING SAUD UNIVERSITY", bold=True, size=18, align=WD_ALIGN_PARAGRAPH.CENTER, space_after=0)
 para("College of Computer & Information Sciences", size=12, align=WD_ALIGN_PARAGRAPH.CENTER, space_after=0)
 para("Department of Computer Science", size=12, align=WD_ALIGN_PARAGRAPH.CENTER, space_after=36)
-para("CSC512 — Design and Analysis of Algorithms", bold=True, size=14, align=WD_ALIGN_PARAGRAPH.CENTER, space_after=0)
+para("CSC512: Design and Analysis of Algorithms", bold=True, size=14, align=WD_ALIGN_PARAGRAPH.CENTER, space_after=0)
 para("First Semester 1448 AH (Fall 2026)", size=12, align=WD_ALIGN_PARAGRAPH.CENTER, space_after=0)
 para("Instructor: Prof. Aqil Azmi", size=12, align=WD_ALIGN_PARAGRAPH.CENTER, space_after=48)
 para("Term Project", size=14, align=WD_ALIGN_PARAGRAPH.CENTER, space_after=4)
@@ -254,13 +254,13 @@ para("Each algorithm keeps an integer counter. Because the four algorithms do di
      "separately from the matching phase):")
 table(["Algorithm", "Comparison counted in the matching phase", "Preprocessing work recorded"],
       [["Brute force", "Each character comparison T[s+j] = P[j]", "none (no preprocessing)"],
-       ["Finite automaton", "Each state transition δ(q, T[i]) — one per text character. The "
+       ["Finite automaton", "Each state transition δ(q, T[i]), one per text character. The "
         "automaton performs no character comparisons at all.", "(m+1)·|Σ| table entries"],
        ["KMP", "Each character comparison P[q+1] = T[i]", "Character comparisons in the prefix function"],
        ["Rabin-Karp", "Each hash comparison p = tₛ, plus each character comparison made to "
         "verify a hit", "Θ(m) arithmetic, no comparisons"]],
       widths=[3.2, 8.5, 5], size=9)
-caption("Table 1 – Definition of a comparison for each algorithm.")
+caption("Table 1: Definition of a comparison for each algorithm.")
 h("2.3 Timing", 2)
 bullet("Time is measured with `time.perf_counter()`, Python's monotonic, highest-resolution "
        "clock, and reported in milliseconds. Only the algorithm itself is timed (not data "
@@ -273,7 +273,7 @@ bullet("Python's garbage collector is switched off while an algorithm runs (and 
        "forced just before), so a collection cannot fall inside a measurement.")
 bullet(f"Machine: Intel Xeon processor @ 2.10 GHz, Linux ({platform.machine()}), single thread. "
        f"Interpreter: CPython {platform.python_version()}.")
-bullet("Absolute times are those of an interpreted language: roughly 50–100 times slower than a "
+bullet("Absolute times are those of an interpreted language: roughly 50 to 100 times slower than a "
        "compiled implementation. The comparison between the algorithms, which is the purpose of "
        "the project, is still valid because all four run under the same interpreter on the same "
        "inputs.")
@@ -340,7 +340,7 @@ table(["Algorithm", "Preprocessing time", "Matching time", "Extra space"],
        ["KMP", "Θ(m)", "Θ(n)", "Θ(m)"],
        ["Rabin-Karp", "Θ(m)", "O((n−m+1)·m) worst,\nO(n + m) expected", "O(1)"]],
       widths=[3.4, 4.6, 4.6, 3], size=9)
-caption("Table 2 – Theoretical cost of the four algorithms [1].")
+caption("Table 2: Theoretical cost of the four algorithms [1].")
 para("Brute force and Rabin-Karp reach their worst case when almost every window matches (for "
      "example T = Aⁿ and P = Aᵐ): every shift then costs m comparisons. KMP never makes more than "
      "2n comparisons in the matching phase (amortised argument: q increases by at most 1 per "
@@ -378,7 +378,7 @@ for alpha in ["DNA", "English"]:
 table(["Alphabet", "Algorithm", "Predicted", "|P| = 10", "|P| = 100", "|P| = 1000"], trows,
       header_rows=[[("", 3), ("Measured comparisons / n  (n = 10M)", 3)]],
       widths=[2.4, 3.4, 2.4, 2.4, 2.4, 2.4], size=9)
-caption("Table 3 – Comparisons per text character: prediction vs measurement (n = 10M).")
+caption("Table 3: Comparisons per text character: prediction vs measurement (n = 10M).")
 para("The measurements agree with the predictions to about three decimal places, which confirms "
      "both the analysis and the correctness of the comparison counters. On random data all four "
      "algorithms are therefore linear in n, and the length of the pattern has essentially no "
@@ -388,7 +388,7 @@ para("The measurements agree with the predictions to about three decimal places,
 # ================================================================ 5. RESULTS
 page_break()
 h("5. Results")
-para(f"Tables 4–9 give, for every pattern length and alphabet, the size of T against the number "
+para(f"Tables 4 to 9 give, for every pattern length and alphabet, the size of T against the number "
      "of comparisons (matching phase) and the execution time in milliseconds (preprocessing + "
      f"matching, minimum of {RUNS} runs). The complete raw data, including preprocessing counts "
      "and the number of matches, is in `results/results.csv`.")
@@ -411,7 +411,7 @@ for alpha in ["DNA", "English"]:
         pre_fa = val(alpha, m, NMAX, "FiniteAutomaton", "pre_comparisons")
         pre_kmp = val(alpha, m, NMAX, "KMP", "pre_comparisons")
         spur = val(alpha, m, NMAX, "RabinKarp", "spurious_hits")
-        caption(f"Table {tno} – {alpha}, |P| = {m}. Occurrences of P in the 10M text: {matches}. "
+        caption(f"Table {tno}: {alpha}, |P| = {m}. Occurrences of P in the 10M text: {matches}. "
                 f"Preprocessing: automaton table = {fmt_int(pre_fa)} entries, KMP prefix function = "
                 f"{fmt_int(pre_kmp)} comparisons. Rabin-Karp spurious hits at 10M: {fmt_int(spur)}.")
         tno += 1
@@ -421,16 +421,16 @@ fno = 1
 for alpha in ["DNA", "English"]:
     for m in (10, 100, 1000):
         figure(os.path.join(PLOTS, f"time_{alpha}_m{m}.png"), 13.5,
-               f"Figure {fno} – Execution time vs size of T, {alpha} alphabet, |P| = {m}.")
+               f"Figure {fno}: Execution time vs size of T, {alpha} alphabet, |P| = {m}.")
         fno += 1
 figure(os.path.join(PLOTS, "time_all.png"), 17,
-       f"Figure {fno} – All six configurations on a common time axis (top: DNA, bottom: English).")
+       f"Figure {fno}: All six configurations on a common time axis (top: DNA, bottom: English).")
 fno += 1
 figure(os.path.join(PLOTS, "comparisons_DNA.png"), 12,
-       f"Figure {fno} – Number of comparisons vs size of T, DNA, |P| = 100.")
+       f"Figure {fno}: Number of comparisons vs size of T, DNA, |P| = 100.")
 fno += 1
 figure(os.path.join(PLOTS, "comparisons_English.png"), 12,
-       f"Figure {fno} – Number of comparisons vs size of T, English, |P| = 100.")
+       f"Figure {fno}: Number of comparisons vs size of T, English, |P| = 100.")
 
 # summary table: ns per character
 h("5.2 Summary: average time per text character", 2)
@@ -440,19 +440,19 @@ for alpha in ["DNA", "English"]:
         srows.append([alpha, str(m)] + [f"{per_char_ns(alpha, m, a):.2f}" for a in ALGOS])
 table(["Alphabet", "|P|"] + [NICE[a] for a in ALGOS], srows,
       widths=[2.4, 1.4, 3, 3, 3, 3], size=9)
-caption("Table 10 – Average execution time per text character in nanoseconds "
+caption("Table 10: Average execution time per text character in nanoseconds "
         "(total time over all ten text sizes divided by total characters).")
 
 # ================================================================ 6. SAMPLE RUNS
 page_break()
 h("6. Sample Runs")
-para("**Run 1 – demonstration mode** (`python stringmatch.py --demo`). Small inputs whose answers can be "
+para("**Run 1: demonstration mode** (`python stringmatch.py --demo`). Small inputs whose answers can be "
      "checked by hand; it shows that all four algorithms find the same shifts (0-based), "
      "including overlapping occurrences (AAA in AAAAAAAAAA):")
 demo = subprocess.run(["python3", os.path.join(ROOT, "src", "stringmatch.py"), "--demo"],
                       capture_output=True, text=True).stdout.rstrip()
 code_block(demo, size=7.5)
-para("**Run 2 – benchmark mode** (`python stringmatch.py`), first part of the console output "
+para("**Run 2: benchmark mode** (`python stringmatch.py`), first part of the console output "
      "(DNA, |P| = 10). Note that the random 10-character DNA pattern really occurs in the random "
      "text (about once per 4¹⁰ ≈ 1M characters, as expected), and all four algorithms report the "
      "same number of matches:")
@@ -469,11 +469,11 @@ _t0 = _time.perf_counter(); _sm.build_automaton(_P, _sm.ENGLISH); FA_BUILD_MS = 
 
 ns = {(al, a): sum(per_char_ns(al, m, a) for m in (10, 100, 1000)) / 3
       for al in ["DNA", "English"] for a in ALGOS}
-para("**Growth with n.** Every curve in Figures 1–6 is close to a straight line through the "
+para("**Growth with n.** Every curve in Figures 1 to 6 is close to a straight line through the "
      "origin: all four algorithms run in time linear in |T| on random input, as predicted in "
      "§4.2. Doubling the text doubles the time. The small irregularities in a few curves are "
      "timing noise from the shared machine the benchmark ran on; they do not appear in the "
-     "comparison counts (Figures 8–9), which are exactly linear.")
+     "comparison counts (Figures 8 and 9), which are exactly linear.")
 para("**Effect of |P|.** The pattern length has almost no effect on either the comparison counts "
      "or the running time (Table 10), because on random text a mismatch is found after about one "
      "character. The only cost that grows with m is preprocessing. Even the largest case, the "
@@ -511,7 +511,7 @@ bullet("**Rabin-Karp is the slowest in every configuration**, although it makes 
 para("**Effect of instrumentation.** Counting comparisons is itself work: brute force, KMP and "
      "Rabin-Karp increment a counter inside their inner loops, whereas the automaton's count (n) "
      "needs no counter. In a separate check, removing the counters made brute force and KMP "
-     "10–45% faster. This does not change the overall picture (the automaton remains clearly "
+     "10% to 45% faster. This does not change the overall picture (the automaton remains clearly "
      "the fastest and Rabin-Karp clearly the slowest), but on English the gap between KMP and "
      "brute force is smaller than this effect, so their relative order there should not be "
      "considered significant.")
@@ -523,11 +523,11 @@ para("**Worst case.** Random input never triggers the worst case of brute force 
 
 h("8. Conclusion")
 para("All four algorithms were implemented in Python, verified to give identical results, and "
-     "timed on identical random inputs for |T| = 1M–10M, |P| = 10, 100, 1000 and two alphabets. "
+     "timed on identical random inputs for |T| = 1M to 10M, |P| = 10, 100, 1000 and two alphabets. "
      "The measured comparison counts match the theoretical expectations closely: on random text "
      "every algorithm is linear in n and essentially independent of m. In practice:")
 bullet("The **finite automaton** was the fastest for both alphabets and all pattern lengths, about "
-       "2–3× faster than brute force. Its preprocessing, (m+1)·|Σ| table entries, was negligible "
+       "2 to 3 times faster than brute force. Its preprocessing, (m+1)·|Σ| table entries, was negligible "
        "here, but its table grows with the alphabet, which makes it costly for very large "
        "alphabets (e.g. Unicode text).")
 bullet("**KMP** came second everywhere, with only Θ(m) extra space independent of |Σ| and a "
@@ -545,26 +545,26 @@ h("References")
 para("[1] T. H. Cormen, C. E. Leiserson, R. L. Rivest and C. Stein, Introduction to Algorithms, "
      "3rd ed., MIT Press, 2009, Chapter 32 (String Matching).")
 para("[2] D. E. Knuth, J. H. Morris and V. R. Pratt, \"Fast pattern matching in strings,\" SIAM "
-     "Journal on Computing, 6(2):323–350, 1977.")
+     "Journal on Computing, 6(2), pages 323 to 350, 1977.")
 para("[3] R. M. Karp and M. O. Rabin, \"Efficient randomized pattern-matching algorithms,\" IBM "
-     "Journal of Research and Development, 31(2):249–260, 1987.")
+     "Journal of Research and Development, 31(2), pages 249 to 260, 1987.")
 para("[4] Python Software Foundation, The Python Standard Library documentation: modules "
      "random, time (perf_counter) and gc. https://docs.python.org/3/library/")
 
 # ================================================================ APPENDICES
 page_break()
-h("Appendix A – How to run")
+h("Appendix A: How to run")
 code_block(
     "Requirements   :  Python 3.8 or newer (standard library only)\n"
     "\n"
-    "Full benchmark :  python src/stringmatch.py --runs 5     -> writes results.csv\n"
+    "Full benchmark :  python src/stringmatch.py --runs 5     (writes results.csv)\n"
     "Demo           :  python src/stringmatch.py --demo\n"
     "Options        :  --runs R (default 1)  --seed S (default 2026)  --out file.csv  --max M (M million chars)\n"
     "\n"
     "Correctness    :  python tests/test_random.py\n"
     "Plots          :  python src/make_plots.py     (needs: pip install matplotlib)", size=8)
 para(f"The benchmark in this report was run with `python src/stringmatch.py --runs {RUNS}`.")
-h("Appendix B – Source code (stringmatch.py)")
+h("Appendix B: Source code (stringmatch.py)")
 code_block(open(os.path.join(ROOT, "src", "stringmatch.py")).read().rstrip(), size=6.5)
 
 out = os.path.join(OUTDIR, "CSC512_Term_Project_Report.docx")

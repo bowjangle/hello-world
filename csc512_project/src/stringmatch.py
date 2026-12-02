@@ -34,10 +34,10 @@ RK_Q = 97          # Rabin-Karp modulus required by the project
 MILLION = 1_000_000
 
 
-# ---------------------------------------------------------------------------
+# ===========================================================================
 # Alphabets: the symbols of Sigma plus a dictionary char -> digit 0..|Sigma|-1.
 # The digit is used as the radix-d digit by Rabin-Karp.
-# ---------------------------------------------------------------------------
+# ===========================================================================
 class Alphabet:
     def __init__(self, name, chars):
         self.name = name
@@ -52,7 +52,7 @@ ENGLISH = Alphabet("English",
 
 
 # ===========================================================================
-# 1. BRUTE FORCE  -- O((n-m+1) m) worst case, no preprocessing.
+# 1. BRUTE FORCE: O((n-m+1) m) worst case, no preprocessing.
 #    Comparison = one character comparison T[s+j] vs P[j].
 # ===========================================================================
 def brute_force(T, P, A):
@@ -72,7 +72,7 @@ def brute_force(T, P, A):
 
 
 # ===========================================================================
-# 2. FINITE AUTOMATON -- preprocessing O(m |Sigma|), matching Theta(n).
+# 2. FINITE AUTOMATON: preprocessing O(m |Sigma|), matching Theta(n).
 #    Data structure: the transition function delta is a list of m+1
 #    dictionaries; delta[q][a] is the next state from state q on character a.
 #    It is built in O(m |Sigma|) time with the KMP idea (state X is the state
@@ -114,7 +114,7 @@ def finite_automaton(T, P, A):
 
 
 # ===========================================================================
-# 3. KNUTH-MORRIS-PRATT -- preprocessing Theta(m), matching Theta(n).
+# 3. KNUTH-MORRIS-PRATT: preprocessing Theta(m), matching Theta(n).
 #    Data structure: prefix function pi (list of m ints); pi[q] is the length
 #    of the longest proper prefix of P[0..q] that is also a suffix of P[0..q].
 #    Comparison = one character comparison (in both phases).
@@ -164,7 +164,7 @@ def kmp(T, P, A):
 
 
 # ===========================================================================
-# 4. RABIN-KARP -- preprocessing Theta(m), matching O((n-m+1) m) worst case,
+# 4. RABIN-KARP: preprocessing Theta(m), matching O((n-m+1) m) worst case,
 #    expected O(n + m) when there are few valid shifts.
 #    Radix d = |Sigma|, modulus q = 97 (as required by the project).
 #    Comparison = one hash comparison (p == t_s) plus one character comparison
