@@ -561,6 +561,8 @@ para("[3] R. M. Karp and M. O. Rabin, \"Efficient randomized pattern-matching al
      "Journal of Research and Development, 31(2), pages 249 to 260, 1987.")
 para("[4] Python Software Foundation, The Python Standard Library documentation: modules "
      "random, time (perf_counter) and gc. https://docs.python.org/3/library/")
+para("[5] Claude (Anthropic), AI assistant. Used for help with the implementation and the "
+     "write-up of this report.")
 
 # ================================================================ APPENDICES
 page_break()
