@@ -195,12 +195,17 @@ para("Performance of Various String-Matching Algorithms", bold=True, size=20,
 para("Brute Force · Finite Automaton · Knuth-Morris-Pratt · Rabin-Karp", italic=True, size=12,
      align=WD_ALIGN_PARAGRAPH.CENTER, space_after=48)
 
-t = doc.add_table(rows=3, cols=2)
+t = doc.add_table(rows=4, cols=2)
 t.alignment = WD_TABLE_ALIGNMENT.CENTER
 t.style = "Table Grid"
-for i, (k, v) in enumerate([("Student name", "[YOUR FULL NAME]"),
-                            ("Student ID", "[YOUR STUDENT ID]"),
-                            ("Submission date", "[DATE]")]):
+STUDENT_NAME = os.environ.get("STUDENT_NAME", "[YOUR FULL NAME]")
+STUDENT_ID = os.environ.get("STUDENT_ID", "[YOUR STUDENT ID]")
+SECTION = os.environ.get("SECTION", "[SECTION]")
+SUBMIT_DATE = os.environ.get("SUBMIT_DATE", "[DATE]")
+for i, (k, v) in enumerate([("Student name", STUDENT_NAME),
+                            ("Student ID", STUDENT_ID),
+                            ("Section", SECTION),
+                            ("Submission date", SUBMIT_DATE)]):
     t.cell(i, 0).text = k; t.cell(i, 1).text = v
     t.cell(i, 0).paragraphs[0].runs[0].bold = True
     t.cell(i, 0).width = Cm(5); t.cell(i, 1).width = Cm(9)
@@ -214,7 +219,9 @@ para("I pledge that the work in this project has been done exactly according to 
      "and the English alphabets. I did not have contact with other fellow humans regarding this "
      "project, and every outside source consulted for ideas is acknowledged in the References "
      "section.", space_after=30)
-para("Signature: ______________________________            Date: ____________________")
+sig = para("Signature: ", space_after=0)
+r = sig.add_run(STUDENT_NAME); r.italic = True; r.font.size = Pt(14)
+sig.add_run(f"            Date: {SUBMIT_DATE}")
 page_break()
 
 # ================================================================ 1. INTRODUCTION
@@ -273,7 +280,7 @@ bullet("Python's garbage collector is switched off while an algorithm runs (and 
        "forced just before), so a collection cannot fall inside a measurement.")
 bullet(f"Machine: Intel Xeon processor @ 2.10 GHz, Linux ({platform.machine()}), single thread. "
        f"Interpreter: CPython {platform.python_version()}.")
-bullet("Absolute times are those of an interpreted language: roughly 50 to 100 times slower than a "
+bullet("Absolute times are those of an interpreted language: roughly 10 to 100 times slower than a "
        "compiled implementation. The comparison between the algorithms, which is the purpose of "
        "the project, is still valid because all four run under the same interpreter on the same "
        "inputs.")
@@ -379,8 +386,12 @@ table(["Alphabet", "Algorithm", "Predicted", "|P| = 10", "|P| = 100", "|P| = 100
       header_rows=[[("", 3), ("Measured comparisons / n  (n = 10M)", 3)]],
       widths=[2.4, 3.4, 2.4, 2.4, 2.4, 2.4], size=9)
 caption("Table 3: Comparisons per text character: prediction vs measurement (n = 10M).")
-para("The measurements agree with the predictions to about three decimal places, which confirms "
-     "both the analysis and the correctness of the comparison counters. On random data all four "
+para("The measurements agree closely with the predictions: every entry is within 0.02 of the "
+     "predicted value and most agree to three decimal places, which confirms both the analysis "
+     "and the correctness of the comparison counters. The largest gap, KMP on DNA with |P| = 1000 "
+     "(1.234 against 1.250), is expected: the simple estimate ignores the structure of the "
+     "particular random pattern, while the exact number of fall-backs depends on its prefix "
+     "function π. On random data all four "
      "algorithms are therefore linear in n, and the length of the pattern has essentially no "
      "effect on the number of comparisons, because almost every mismatch occurs within the first "
      "one or two characters.")
@@ -517,8 +528,8 @@ para("**Effect of instrumentation.** Counting comparisons is itself work: brute 
      "considered significant.")
 para("**Worst case.** Random input never triggers the worst case of brute force and Rabin-Karp. "
      "On highly repetitive input (e.g. T = Aⁿ, P = Aᵐ) they need about (n−m+1)·m comparisons, "
-     "about 10¹⁰ for n = 10M and m = 1000 (hours in Python), whereas KMP and the automaton remain "
-     "linear. This guarantee, more than the random-case speed, is the main advantage of KMP and "
+     "about 10¹⁰ for n = 10M and m = 1000, roughly 1000 times the work measured here on random "
+     "text, whereas KMP and the automaton remain linear. This guarantee, more than the random-case speed, is the main advantage of KMP and "
      "the automaton.")
 
 h("8. Conclusion")
